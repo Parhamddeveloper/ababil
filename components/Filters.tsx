@@ -1,21 +1,26 @@
 import { ChevronUp, RotateCw, Search, SlidersHorizontal } from "lucide-react";
+import type { Metadata } from "@/lib/requests";
 
 const field = "mt-1 flex w-full h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-1 text-xs font-normal sm:gap-2 sm:px-3 sm:text-sm lg:h-9.5 lg:gap-3 lg:text-base";
 const button = "flex h-8 cursor-pointer items-center justify-center gap-2 rounded-lg font-bold lg:h-9.5";
 
 type Props = {
   filters: Record<string, string>;
-  types: string[];
+  metadata: Metadata;
   update: (changes: Record<string, string>) => void;
 };
 
-export default function Filters({ filters, types, update }: Props) {
+export default function Filters({ filters, metadata, update }: Props) {
+  const categories = metadata.categories.filter(item => !filters.category || item.value === filters.category);
+  const types = categories.flatMap(item => item.types);
+  const uniqueTypes = new Map(types.map(type => [type.value, type.label]));
+
   return (
-    <details open className="my-3 overflow-hidden rounded-xl border-2 border-white shadow-md shadow-blue-100 lg:my-4 lg:border-4">
+    <details id="filters" open className="group my-3 overflow-hidden rounded-xl border-2 border-white shadow-md shadow-blue-100 lg:my-4 lg:border-4">
       <summary className="flex h-8 cursor-pointer items-center gap-3 bg-blue-100/70 px-3 text-lg font-extrabold lg:h-9 lg:gap-6 lg:px-5 lg:text-xl">
         <SlidersHorizontal className="size-5 lg:size-6" />
         Filters
-        <ChevronUp className="ml-auto size-5 lg:size-6" />
+        <ChevronUp className="rotate-180 group-open:rotate-0 ml-auto size-5 lg:size-6" />
       </summary>
       <form
         key={JSON.stringify(filters)}
@@ -25,41 +30,48 @@ export default function Filters({ filters, types, update }: Props) {
           const fields = new FormData(event.currentTarget);
           update(Object.fromEntries(fields) as Record<string, string>);
         }}
-        onReset={() => update({ reference: "", fromDate: "", toDate: "", priority: "", type: "" })}
+        onReset={event => {
+          event.currentTarget.toDate.min = "";
+          update({ reference: "", fromDate: "", toDate: "", priority: "", type: "" });
+        }}
       >
         <fieldset className="col-span-2 lg:col-span-11">
           <legend>Creation Date</legend>
           <div className={field}>
-            <input type="date" name="fromDate" title="From Date" defaultValue={filters.fromDate} className="min-w-0 flex-1"
+            <label htmlFor="fromDate" className="sr-only">From Date</label>
+            <input id="fromDate" type="date" name="fromDate" title="From Date" defaultValue={filters.fromDate} className="min-w-0 flex-1"
               onChange={event => event.target.form!.toDate.min = event.target.value} />
             –
-            <input type="date" name="toDate" title="To Date" defaultValue={filters.toDate} min={filters.fromDate} className="min-w-0 flex-1" />
+            <label htmlFor="toDate" className="sr-only">To Date</label>
+            <input id="toDate" type="date" name="toDate" title="To Date" defaultValue={filters.toDate} min={filters.fromDate} className="min-w-0 flex-1" />
           </div>
         </fieldset>
         <label className="col-span-2 lg:col-span-13">
           Reference (SR / PO)
           <span className={field}>
             <Search size={18} />
-            <input className="min-w-0 flex-1" name="reference" defaultValue={filters.reference} placeholder="Enter Reference / PO Number" />
+            <input id="reference" className="min-w-0 flex-1" name="reference" defaultValue={filters.reference} placeholder="Enter Reference / PO Number" />
           </span>
         </label>
         <label className="lg:col-span-7">
           Priority
           <select className={field} name="priority" defaultValue={filters.priority}>
             <option value="">All Priorities</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
+            {metadata.priorities.map(item => (
+              <option key={item.value} value={item.value}>{item.label}</option>
+            ))}
           </select>
         </label>
         <label className="lg:col-span-8">
           Type
           <select className={field} name="type" defaultValue={filters.type}>
             <option value="">All Types</option>
-            {types.map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
+            {Array.from(uniqueTypes, ([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </label>
-        <button className={`${button} bg-sky-600 text-white lg:col-span-4 lg:col-start-17`}>
+        <button className={`${button} bg-sky-700 text-white lg:col-span-4 lg:col-start-17`}>
           <Search size={20} />Search
         </button>
         <button type="reset" className={`${button} border border-slate-300 bg-white lg:col-span-4`}>

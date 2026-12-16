@@ -1,65 +1,69 @@
+export const baseUrl = "https://ababilb2b.ir/api/mock/support";
+
 export type SupportRequest = {
   reference: string;
   poNumber: string;
   category: "flight" | "hotel" | "rail" | "other";
-  type: string;
-  subject: string;
-  description?: string;
+  title: string;
+  subtitle: string;
   createdAt: string;
   priority: "low" | "medium" | "high";
   status: "open" | "in_process" | "need_reply" | "closed";
-  unread: boolean;
-  updatedAt: string;
-  assignedTo?: string;
-  agentName?: string;
+  isUnread: boolean;
+  assignee: { displayName: string } | null;
+};
+
+export type Option = { value: string; label: string };
+
+export type Metadata = {
+  categories: (Option & { types: Option[] })[];
+  priorities: Option[];
+  statuses: Option[];
 };
 
 export type RequestsResponse = {
   items: SupportRequest[];
   statusCounts: Record<string, number>;
   pagination: {
-    totalItems?: number;
-    totalCount?: number;
+    totalItems: number;
     totalPages: number;
   };
 };
 
-
-export const useMockData = process.env.USE_MOCK_DATA === "true";
-
-const baseUrl = "https://ababilb2b.ir/api/mock/support";
-
-async function getTypes(category: string): Promise<string[]> {
-  const response = await fetch(baseUrl + "/metadata", {
-    cache: "force-cache",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) return [];
-
-  const metadata = await response.json();
-  const types = metadata.types ?? metadata.requestTypes;
-  const options = Array.isArray(types) ? types : types?.[category] ?? [];
-  return options.map((option: string | { value: string }) =>
-    typeof option === "string" ? option : option.value
-  ).filter(Boolean);
-}
-
-export async function getRequests(query: URLSearchParams): Promise<(RequestsResponse & { types: string[] }) | null> {
-  if (useMockData) {
-    const { getMockRequests } = await import("./mockData");
-    return getMockRequests(query);
-  }
-
+export async function getMetadata(): Promise<Metadata | null> {
   try {
-    const [response, types] = await Promise.all([
-      fetch(baseUrl + "/requests?" + query, { signal: AbortSignal.timeout(10000) }),
-      getTypes(query.get("category") ?? "").catch(() => []),
-    ]);
+    const response = await fetch(baseUrl + "/metadata", {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(10000),
+    });
     if (!response.ok) return null;
-    const data = await response.json();
-    if (!Array.isArray(data.items) || !data.pagination) return null;
-    return { ...data, types };
+    return await response.json();
   } catch {
     return null;
+  }
+}
+
+export async function getRequests(query: URLSearchParams) {
+  const url = baseUrl + "/requests?" + query;
+  const load = () => fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+
+  try {
+    let response = await load();
+    if (response.status === 503) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      response = await load();
+    }
+    if (response.status === 429) {
+      return { data: null, retryAfter: Number(response.headers.get("Retry-After")) || 5 };
+    }
+    if (!response.ok) return { data: null, retryAfter: 0 };
+
+    const data: RequestsResponse = await response.json();
+    return { data, retryAfter: 0 };
+  } catch {
+    return { data: null, retryAfter: 0 };
   }
 }

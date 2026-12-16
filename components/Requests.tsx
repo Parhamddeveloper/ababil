@@ -34,12 +34,12 @@ function formatRequest(request: SupportRequest) {
     ...services[request.category],
     ref: request.reference,
     po: request.poNumber,
-    title: request.category + " – " + request.type.replaceAll("_", " "),
-    detail: request.subject,
+    title: request.title,
+    detail: request.subtitle,
     date: created.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" }),
     time: created.toLocaleTimeString("en-GB", { timeStyle: "short", timeZone: "UTC" }),
     priority: request.priority,
-    agent: request.agentName ?? request.assignedTo ?? "—",
+    agent: request.assignee?.displayName ?? "Unassigned",
     status: request.status,
   };
 }
@@ -69,8 +69,8 @@ type Props = {
 function Pagination({ data, filters, update }: Props) {
   const page = Number(filters.page);
   const size = Number(filters.pageSize);
-  const total = data.pagination.totalItems ?? data.pagination.totalCount ?? data.items.length;
-  const pages = data.pagination.totalPages || Math.ceil(total / size);
+  const total = data.pagination.totalItems;
+  const pages = data.pagination.totalPages;
   const start = (page - 1) * size;
   const first = Math.max(1, Math.min(page - 1, pages - 3));
   const buttons = Array.from({ length: Math.min(4, pages) }, (_, index) => first + index);
@@ -117,12 +117,10 @@ function Pagination({ data, filters, update }: Props) {
 export default function Requests({ data, filters, update }: Props) {
   const [selected, setSelected] = useState<SupportRequest | null>(null);
   const requests = data.items.map(formatRequest);
-  const { pagination } = data;
-  const total =
-    pagination.totalItems ?? pagination.totalCount ?? requests.length;
+  const total = data.pagination.totalItems;
 
   return (
-    <section>
+    <section id="requests">
       <div className="mt-3 mb-2 flex items-center justify-between lg:mt-6 lg:mb-4">
         <h2 className="flex items-center gap-2 font-extrabold sm:text-lg lg:text-2xl">
           <List className="hidden h-9 w-11 rounded-xl bg-blue-50 p-1 lg:block" />
@@ -167,9 +165,10 @@ export default function Requests({ data, filters, update }: Props) {
                 className={`w-1.5 self-stretch rounded-full lg:w-2.5 ${color}`}
               />
 
-              <span className="grid flex-1 grid-cols-12 items-center gap-y-0.5 lg:grid-cols-24">
+              <span className="grid min-w-0 flex-1 grid-cols-12 items-center gap-y-0.5 lg:grid-cols-24">
                 <span className="col-span-5 lg:col-span-3">
-                  <strong className="font-extrabold text-blue-700">
+                  <strong className={request.isUnread ? "font-extrabold text-blue-700" : "font-medium text-blue-800"}>
+                    {request.isUnread && <span className="sr-only">Unread </span>}
                     Ref: {ref}
                   </strong>
                   <span className="block">
@@ -200,7 +199,7 @@ export default function Requests({ data, filters, update }: Props) {
                 </span>
                 <span className="order-5 col-span-6 flex items-center gap-2 border-l border-slate-300 pl-4 lg:order-none lg:col-span-3 lg:border-0 lg:pl-0">
                   <UserRound className="size-4 lg:size-5" />
-                  {agent}
+                  <span className="truncate">{agent}</span>
                 </span>
                 <span
                   className={`${badge} col-span-4 min-w-14 justify-self-end lg:min-w-24 lg:justify-self-start ${statusColors[status]}`}
