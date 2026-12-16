@@ -25,7 +25,7 @@ export type RequestsResponse = {
 };
 
 
-export const useMockData = process.env.NODE_ENV === "development" && process.env.USE_MOCK_DATA === "true";
+export const useMockData = process.env.USE_MOCK_DATA === "true";
 
 const baseUrl = "https://ababilb2b.ir/api/mock/support";
 
