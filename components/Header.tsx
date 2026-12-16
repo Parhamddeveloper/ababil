@@ -2,12 +2,13 @@ import { Bell, ChevronDown, Headset, Menu, Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 type Props = {
+  loading: boolean;
   reference?: string;
   search: (value: string) => void;
   onUnread: () => void;
 };
 
-export default function Header({ reference = "", search, onUnread }: Props) {
+export default function Header({ reference = "", search, onUnread, loading }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latestSearch = useRef(search);
@@ -60,11 +61,12 @@ export default function Header({ reference = "", search, onUnread }: Props) {
           className="hidden h-11 w-1/4 items-center xl:w-1/3 gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3 shadow-xs focus-within:ring-2 focus-within:ring-sky-700 lg:flex"
           onSubmit={event => {
             event.preventDefault();
+            if (loading) return;
             clearTimeout(timer.current);
             search(input.current?.value ?? "");
           }}
         >
-          <button><Search size={20} /><span className="sr-only">Search</span></button>
+          <button disabled={loading}><Search size={20} /><span className="sr-only">Search</span></button>
           <label htmlFor="quick-search" className="sr-only">Search by reference or PO</label>
           <input
             id="quick-search"

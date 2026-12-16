@@ -43,16 +43,19 @@ export default function Dashboard({ data, metadata, retryAfter, filters: applied
   ];
 
   function update(changes: Record<string, string>, replace = false) {
+    const changed = Object.entries(changes).some(
+      ([key, value]) => value.trim() !== (filters[key] ?? "")
+    );
+    if (!changed) return;
+
     const query = new URLSearchParams(filters);
     query.set("page", "1");
     for (const [key, value] of Object.entries(changes)) {
       if (value.trim()) query.set(key, value.trim());
       else query.delete(key);
     }
-    const next = Object.fromEntries(query);
-    if (JSON.stringify(filters) === JSON.stringify(next)) return;
     startTransition(() => {
-      setFilters(next);
+      setFilters(Object.fromEntries(query));
       if (replace) router.replace("/?" + query, { scroll: false });
       else router.push("/?" + query, { scroll: false });
     });
@@ -61,6 +64,7 @@ export default function Dashboard({ data, metadata, retryAfter, filters: applied
   return (
     <>
       <Header
+        loading={loading}
         reference={filters.reference}
         search={reference => update({ reference }, true)}
         onUnread={() => update({ unread: "true", status: "" })}
@@ -100,7 +104,9 @@ export default function Dashboard({ data, metadata, retryAfter, filters: applied
           />
         )}
 
-        {metadata && <Filters filters={filters} metadata={metadata} update={update} />}
+        {metadata && (
+          <Filters filters={filters} metadata={metadata} update={update} loading={loading} />
+        )}
 
         <div className="flex gap-1 overflow-x-auto pb-2 lg:gap-2 lg:pb-0">
           {statuses.map(({ label, value }) => {
