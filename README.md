@@ -1,36 +1,15 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ababil Support Center
 
-## Getting Started
+Run `npm ci` and `npm run dev`, then open http://localhost:3000.
 
-First, run the development server:
+The default mode requests the list and filter metadata from the Ababil test API using server-side fetch. The API timed out during development, so the response fields still need verification against a live response.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Local demo
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For offline testing, add `USE_MOCK_DATA=true` to `.env.local` and restart the dev server. The dashboard displays a demo label and uses 96 generated requests from `lib/mockData.ts`. Remove that setting and restart to test the API. Production builds always use the API.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Search by reference or PO number, select filters and press Search. Click a selected category or status again to clear it. Unread can be combined with any status. Filters, sorting and pagination are stored in the URL.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Click a request to view its summary and description when available. The dialog uses the selected list item. The separate detail endpoint and new request creation are not connected yet.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `npm run lint` and `npm run build` to check the project.
